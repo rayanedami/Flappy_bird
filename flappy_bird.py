@@ -129,7 +129,12 @@ while True:
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_SPACE:
                     vitesse = -6
+            
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                vitesse = -6
 
+            if event.type == pygame.FINGERDOWN:
+                vitesse = -6
         # VICTOIRE
         elif etat == "victoire":
 

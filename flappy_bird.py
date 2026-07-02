@@ -1,6 +1,8 @@
 import pygame
 import sys
 import random
+import asyncio
+import platform
 
 pygame.init()
 
@@ -106,254 +108,257 @@ def recommencer():
 
 recommencer()
 
-while True:
+async def main():
+    global etat, oiseau_x, oiseau_y, vitesse, score, passe, tuyaux
+    while True:
+        # Événements
+        for event in pygame.event.get():
 
-    # Événements
-    for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                return
 
-        if event.type == pygame.QUIT:
-            pygame.quit()
-            sys.exit()
+            # MENU
+            if etat == "menu":
 
-        # MENU
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    if bouton_jouer.collidepoint(event.pos):
+                        recommencer()
+                        etat = "jeu"
+
+            # JEU
+            elif etat == "jeu":
+
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_SPACE:
+                        vitesse = -6
+                
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    vitesse = -6
+
+                if event.type == pygame.FINGERDOWN:
+                    vitesse = -6
+
+            # VICTOIRE
+            elif etat == "victoire":
+
+                if event.type == pygame.MOUSEBUTTONDOWN:
+
+                    if bouton_rejouer.collidepoint(event.pos):
+                        recommencer()
+                        etat = "jeu"
+
+                    if bouton_quitter.collidepoint(event.pos):
+                        return
+
+            # GAME OVER
+            elif etat == "GAME OVER":
+
+                if event.type == pygame.MOUSEBUTTONDOWN:
+
+                    if bouton_rejouer.collidepoint(event.pos):
+                        recommencer()
+                        etat = "jeu"
+
+                    if bouton_quitter.collidepoint(event.pos):
+                        return
+
+        # Afficher le fond
+        ecran.blit(background, (0, 0))
+
+        # ================= MENU =================
         if etat == "menu":
 
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                if bouton_jouer.collidepoint(event.pos):
-                    recommencer()
-                    etat = "jeu"
+            titre = grand_font.render(
+                "FLAPPY BIRD",
+                True,
+                NOIR
+            )
+            ecran.blit(titre, (60, 120))
 
-        # JEU
+            pygame.draw.rect(
+                ecran,
+                GRIS,
+                bouton_jouer,
+                border_radius=10
+            )
+
+            texte = font.render(
+                "JOUER",
+                True,
+                NOIR
+            )
+            ecran.blit(texte, (145, 265))
+
+        # ================= JEU =================
         elif etat == "jeu":
-
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_SPACE:
-                    vitesse = -6
             
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                vitesse = -6
+            # Obtenir les paramètres de difficulté
+            diff = obtenir_difficulte(score)
+            gravite = diff["gravite"]
+            vitesse_tuyaux = diff["vitesse_tuyaux"]
 
-            if event.type == pygame.FINGERDOWN:
-                vitesse = -6
-        # VICTOIRE
-        elif etat == "victoire":
+            vitesse += gravite
+            oiseau_y += vitesse
 
-            if event.type == pygame.MOUSEBUTTONDOWN:
-
-                if bouton_rejouer.collidepoint(event.pos):
-                    recommencer()
-                    etat = "jeu"
-
-                if bouton_quitter.collidepoint(event.pos):
-                    pygame.quit()
-                    sys.exit()
-
-        # GAME OVER
-        elif etat == "GAME OVER":
-
-            if event.type == pygame.MOUSEBUTTONDOWN:
-
-                if bouton_rejouer.collidepoint(event.pos):
-                    recommencer()
-                    etat = "jeu"
-
-                if bouton_quitter.collidepoint(event.pos):
-                    pygame.quit()
-                    sys.exit()
-
-    # Afficher le fond
-    ecran.blit(background, (0, 0))
-
-    # ================= MENU =================
-    if etat == "menu":
-
-        titre = grand_font.render(
-            "FLAPPY BIRD",
-            True,
-            NOIR
-        )
-        ecran.blit(titre, (60, 120))
-
-        pygame.draw.rect(
-            ecran,
-            GRIS,
-            bouton_jouer,
-            border_radius=10
-        )
-
-        texte = font.render(
-            "JOUER",
-            True,
-            NOIR
-        )
-        ecran.blit(texte, (145, 265))
-
-    # ================= JEU =================
-    elif etat == "jeu":
-        
-        # Obtenir les paramètres de difficulté
-        diff = obtenir_difficulte(score)
-        gravite = diff["gravite"]
-        vitesse_tuyaux = diff["vitesse_tuyaux"]
-
-        vitesse += gravite
-        oiseau_y += vitesse
-
-        bird_rect = pygame.Rect(
-            oiseau_x,
-            int(oiseau_y),
-            50,
-            50
-        )
-
-        ecran.blit(
-            bird,
-            (oiseau_x, int(oiseau_y))
-        )
-
-        for tuyau in tuyaux:
-
-            haut = tuyau[0]
-            bas = tuyau[1]
-
-            haut.x -= vitesse_tuyaux
-            bas.x -= vitesse_tuyaux
-
-            pygame.draw.rect(
-                ecran,
-                VERT,
-                haut
+            bird_rect = pygame.Rect(
+                oiseau_x,
+                int(oiseau_y),
+                50,
+                50
             )
 
-            pygame.draw.rect(
-                ecran,
-                VERT,
-                bas
+            ecran.blit(
+                bird,
+                (oiseau_x, int(oiseau_y))
             )
 
-            if (
-                bird_rect.colliderect(haut)
-                or
-                bird_rect.colliderect(bas)
-            ):
+            for tuyau in tuyaux:
+
+                haut = tuyau[0]
+                bas = tuyau[1]
+
+                haut.x -= vitesse_tuyaux
+                bas.x -= vitesse_tuyaux
+
+                pygame.draw.rect(
+                    ecran,
+                    VERT,
+                    haut
+                )
+
+                pygame.draw.rect(
+                    ecran,
+                    VERT,
+                    bas
+                )
+
+                if (
+                    bird_rect.colliderect(haut)
+                    or
+                    bird_rect.colliderect(bas)
+                ):
+                    etat = "GAME OVER"
+
+                if haut.x + 60 < oiseau_x and not passe:
+                    score += 1
+                    passe = True
+                    
+                    # Vérifier victoire
+                    if score >= SCORE_WIN:
+                        etat = "victoire"
+
+            if tuyaux[-1][0].x < 220:
+                tuyaux.append(creer_tuyau(score))
+                passe = False
+
+            if tuyaux[0][0].x < -60:
+                tuyaux.pop(0)
+
+            if oiseau_y < 0 or oiseau_y > HAUTEUR:
                 etat = "GAME OVER"
 
-            if haut.x + 60 < oiseau_x and not passe:
-                score += 1
-                passe = True
-                
-                # Vérifier victoire
-                if score >= SCORE_WIN:
-                    etat = "victoire"
+            texte = font.render(
+                f"Score : {score}/{SCORE_WIN}",
+                True,
+                BLANC
+            )
+            ecran.blit(texte, (10, 10))
 
-        if tuyaux[-1][0].x < 220:
-            tuyaux.append(creer_tuyau(score))
-            passe = False
+        # ================= VICTOIRE =================
+        elif etat == "victoire":
 
-        if tuyaux[0][0].x < -60:
-            tuyaux.pop(0)
+            texte = grand_font.render(
+                "VICTOIRE!",
+                True,
+                NOIR
+            )
+            ecran.blit(texte, (40, 120))
 
-        if oiseau_y < 0 or oiseau_y > HAUTEUR:
-            etat = "GAME OVER"
+            score_txt = font.render(
+                f"Score : {score}",
+                True,
+                NOIR
+            )
+            ecran.blit(score_txt, (125, 190))
 
-        texte = font.render(
-            f"Score : {score}/{SCORE_WIN}",
-            True,
-            BLANC
-        )
-        ecran.blit(texte, (10, 10))
+            pygame.draw.rect(
+                ecran,
+                GRIS,
+                bouton_rejouer,
+                border_radius=10
+            )
 
-    # ================= VICTOIRE =================
-    elif etat == "victoire":
+            pygame.draw.rect(
+                ecran,
+                GRIS,
+                bouton_quitter,
+                border_radius=10
+            )
 
-        texte = grand_font.render(
-            "VICTOIRE!",
-            True,
-            NOIR
-        )
-        ecran.blit(texte, (40, 120))
+            txt1 = font.render(
+                "REJOUER",
+                True,
+                NOIR
+            )
 
-        score_txt = font.render(
-            f"Score : {score}",
-            True,
-            NOIR
-        )
-        ecran.blit(score_txt, (125, 190))
+            txt2 = font.render(
+                "QUITTER",
+                True,
+                NOIR
+            )
 
-        pygame.draw.rect(
-            ecran,
-            GRIS,
-            bouton_rejouer,
-            border_radius=10
-        )
+            ecran.blit(txt1, (120, 265))
+            ecran.blit(txt2, (135, 365))
 
-        pygame.draw.rect(
-            ecran,
-            GRIS,
-            bouton_quitter,
-            border_radius=10
-        )
+        # ================= GAME OVER =================
+        elif etat == "GAME OVER":
 
-        txt1 = font.render(
-            "REJOUER",
-            True,
-            NOIR
-        )
+            texte = grand_font.render(
+                "GAME OVER",
+                True,
+                NOIR
+            )
+            ecran.blit(texte, (55, 120))
 
-        txt2 = font.render(
-            "QUITTER",
-            True,
-            NOIR
-        )
+            score_txt = font.render(
+                f"Score : {score}",
+                True,
+                NOIR
+            )
+            ecran.blit(score_txt, (125, 190))
 
-        ecran.blit(txt1, (120, 265))
-        ecran.blit(txt2, (135, 365))
+            pygame.draw.rect(
+                ecran,
+                GRIS,
+                bouton_rejouer,
+                border_radius=10
+            )
 
-    # ================= GAME OVER =================
-    elif etat == "GAME OVER":
+            pygame.draw.rect(
+                ecran,
+                GRIS,
+                bouton_quitter,
+                border_radius=10
+            )
 
-        texte = grand_font.render(
-            "GAME OVER",
-            True,
-            NOIR
-        )
-        ecran.blit(texte, (55, 120))
+            txt1 = font.render(
+                "REJOUER",
+                True,
+                NOIR
+            )
 
-        score_txt = font.render(
-            f"Score : {score}",
-            True,
-            NOIR
-        )
-        ecran.blit(score_txt, (125, 190))
+            txt2 = font.render(
+                "QUITTER",
+                True,
+                NOIR
+            )
 
-        pygame.draw.rect(
-            ecran,
-            GRIS,
-            bouton_rejouer,
-            border_radius=10
-        )
+            ecran.blit(txt1, (120, 265))
+            ecran.blit(txt2, (135, 365))
 
-        pygame.draw.rect(
-            ecran,
-            GRIS,
-            bouton_quitter,
-            border_radius=10
-        )
+        pygame.display.update()
+        clock.tick(60)
+        await asyncio.sleep(0)
 
-        txt1 = font.render(
-            "REJOUER",
-            True,
-            NOIR
-        )
-
-        txt2 = font.render(
-            "QUITTER",
-            True,
-            NOIR
-        )
-
-        ecran.blit(txt1, (120, 265))
-        ecran.blit(txt2, (135, 365))
-
-    pygame.display.update()
-    clock.tick(60)
+if __name__ == '__main__':
+    asyncio.run(main())
